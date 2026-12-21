@@ -26,15 +26,13 @@ jobs:
           path: src/engine/wasm
           key: voice-emsdk-7.0.5-${{ hashFiles('voice/**') }}
 
-      - name: Set up Emscripten
-        if: steps.voice-cache.outputs.cache-hit != 'true'
-        uses: mymindstorm/setup-emsdk@v16
-        with:
-          version: 7.0.5
-
+      # Same image as local builds (see README); it also ships the tsc that --emit-tsd needs.
       - name: Build the voice
         if: steps.voice-cache.outputs.cache-hit != 'true'
-        run: bash voice/build.sh
+        run: >
+          docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp
+          -e EM_CACHE=/src/.voice-build/emcache
+          -v "$PWD":/src -w /src emscripten/emsdk:7.0.5 bash voice/build.sh
 
       - uses: actions/setup-node@v7
         with:
