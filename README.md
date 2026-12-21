@@ -13,12 +13,14 @@ You need Node 26, CMake, a C compiler and either [emsdk](https://emscripten.org)
 ```bash
 npm install
 npm run voice          # builds the voice into src/engine/wasm/
-# or: docker run --rm -v "$PWD":/src -w /src emscripten/emsdk:7.0.5 bash voice/build.sh
+# or, with Docker instead of emsdk:
+# docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e EM_CACHE=/src/.voice-build/emcache \
+#   -v "$PWD":/src -w /src emscripten/emsdk:7.0.5 bash voice/build.sh
 npm run dev
 ```
 
 Tests: `npm test` (unit), `npm run test:voice` (real voice, needs `npm run voice`),
-`npm run e2e` (browser).
+`npm run e2e` (browser; first run `npx playwright install chromium`).
 
 ## Update the voice
 
