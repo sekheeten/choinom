@@ -30,3 +30,4 @@ src/engine/wasm/
 # Playwright
 test-results/
 playwright-report/
+.playwright-mcp/
