@@ -31,3 +31,18 @@ src/engine/wasm/
 test-results/
 playwright-report/
 .playwright-mcp/
+
+# AI agent / tool working files
+.superpowers/
+docs/superpowers/
+.claude/settings.local.json
+.claude-mem/
+.clean/
+.worktrees/
+
+# Misc
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
