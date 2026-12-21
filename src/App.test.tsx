@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import type { Engine, Speech } from './engine/engine'
+import voiceCommit from '../voice/ESPEAK_COMMIT?raw'
 
 const DEFAULT_TEXT = 'Сайн байна уу?\nБи монгол хэлээр ярьж байна. Hello!'
 
@@ -151,7 +152,7 @@ describe('App', () => {
     const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
     expect(hrefs).toContain('https://github.com/sekheeten/choinom')
     expect(hrefs).toContain('https://github.com/btseee/espeak-ng/tree/mongolian')
-    expect(hrefs).toContain('https://github.com/btseee/espeak-ng/commit/ea8a1eaa9ac37b38829fa74df194e917531e254c')
+    expect(hrefs).toContain(`https://github.com/btseee/espeak-ng/commit/${voiceCommit.trim()}`)
     expect(hrefs.some((h) => h?.startsWith('https://github.com/btseee/espeak-ng/issues/new?'))).toBe(true)
   })
 })
