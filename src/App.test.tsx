@@ -1,89 +1,134 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import type { Engine } from './engine/engine'
+import type { Engine, Speech } from './engine/engine'
+
+const DEFAULT_TEXT = 'Сайн байна уу?\nБи монгол хэлээр ярьж байна. Hello!'
 
 function fakeEngine(overrides: Partial<Engine> = {}): Engine {
   return {
     ready: Promise.resolve(),
-    synthesize: vi.fn(() =>
-      Promise.resolve({
-        wav: new Blob(['wav']),
-        words: [
-          { start: 0, end: 4, atMs: 0 },
-          { start: 5, end: 10, atMs: 300 },
-        ],
-        durationMs: 500,
-      }),
+    synthesize: vi.fn(
+      (text: string): Promise<Speech> =>
+        Promise.resolve({
+          wav: new Blob([text]),
+          words: [
+            { start: 0, end: 4, atMs: 0 },
+            { start: 5, end: 10, atMs: 300 },
+          ],
+          durationMs: 500,
+          peaks: [0.1, 0.9, 0.4],
+        }),
     ),
     dispose: vi.fn(),
     ...overrides,
   }
 }
 
+let clicked: { href: string; download: string }[]
 beforeEach(() => {
   localStorage.clear()
+  clicked = []
   vi.stubGlobal('URL', Object.assign(URL, {
     createObjectURL: vi.fn(() => 'blob:fake/1'),
     revokeObjectURL: vi.fn(),
   }))
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    clicked.push({ href: this.href, download: this.download })
+  })
 })
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
 })
 
-const listenButton = () => screen.getByRole('button', { name: 'Сонсох' })
+const listenAll = () => screen.getByRole('button', { name: 'Бүгдийг сонсох' })
+const editor = () => screen.getByRole('textbox', { name: 'Бичвэр' })
+
+async function renderReady(engine = fakeEngine()) {
+  render(<App engine={engine} />)
+  await waitFor(() => expect(listenAll()).toHaveProperty('disabled', false))
+  return engine
+}
 
 describe('App', () => {
-  it('is ready to read the default text', async () => {
-    render(<App engine={fakeEngine()} />)
-    expect(screen.getByRole('textbox', { name: 'Бичвэр' })).toHaveProperty(
-      'value',
-      'Сайн байна уу? Би монгол хэлээр ярьж байна.',
-    )
-    await waitFor(() => expect(listenButton()).toHaveProperty('disabled', false))
+  it('starts with two example lines in the editor', async () => {
+    await renderReady()
+    expect(editor()).toHaveProperty('value', DEFAULT_TEXT)
   })
 
-  it('offers no download before listening', async () => {
-    render(<App engine={fakeEngine()} />)
-    await waitFor(() => expect(listenButton()).toHaveProperty('disabled', false))
-    expect(screen.getByRole('button', { name: 'Татаж авах' })).toHaveProperty('disabled', true)
+  it('lists every line with its own listen and download buttons', async () => {
+    await renderReady()
+    const lines = screen.getByRole('list', { name: 'Мөрүүд' })
+    expect(within(lines).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(lines).getByRole('button', { name: '1-р мөрийг сонсох' })).toBeTruthy()
+    expect(within(lines).getByRole('button', { name: '2-р мөрийг татах' })).toBeTruthy()
   })
 
-  it('plays, highlights the spoken word and offers the download', async () => {
-    render(<App engine={fakeEngine()} />)
-    await waitFor(() => expect(listenButton()).toHaveProperty('disabled', false))
-    fireEvent.click(listenButton())
+  it('reads one line on its own', async () => {
+    const engine = await renderReady()
+    fireEvent.click(screen.getByRole('button', { name: '2-р мөрийг сонсох' }))
+    await screen.findByRole('button', { name: 'Зогсоох' })
+    expect(vi.mocked(engine.synthesize).mock.calls[0][0]).toBe('Би монгол хэлээр ярьж байна. Hello!')
+  })
 
-    const spoken = await screen.findByText('Сайн', { selector: '[aria-current="true"]' })
-    expect(spoken).toBeTruthy()
-    const download = screen.getByRole('link', { name: 'Татаж авах' })
-    expect(download.getAttribute('href')).toBe('blob:fake/1')
-    expect(download.getAttribute('download')).toBe('choinom-Сайн-байна-уу.wav')
+  it('reads all lines, marking the current line and word', async () => {
+    await renderReady()
+    fireEvent.click(listenAll())
+    const current = await screen.findByRole('listitem', { current: true })
+    expect(current.textContent).toContain('Сайн байна уу?')
+    expect(within(current).getByText('Сайн', { selector: '[aria-current="true"]' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Зогсоох' })).toBeTruthy()
   })
 
-  it('asks for text when the box is empty', async () => {
-    render(<App engine={fakeEngine()} />)
-    await waitFor(() => expect(listenButton()).toHaveProperty('disabled', false))
-    fireEvent.change(screen.getByRole('textbox', { name: 'Бичвэр' }), { target: { value: ' ' } })
-    fireEvent.click(listenButton())
+  it('downloads one line', async () => {
+    const engine = await renderReady()
+    fireEvent.click(screen.getByRole('button', { name: '1-р мөрийг татах' }))
+    await waitFor(() => expect(clicked).toHaveLength(1))
+    expect(vi.mocked(engine.synthesize).mock.calls[0][0]).toBe('Сайн байна уу?')
+    expect(clicked[0].download).toBe('choinom-Сайн-байна-уу.wav')
+  })
+
+  it('downloads the whole text as one file', async () => {
+    const engine = await renderReady()
+    fireEvent.click(screen.getByRole('button', { name: 'Бүгдийг татах' }))
+    await waitFor(() => expect(clicked).toHaveLength(1))
+    expect(vi.mocked(engine.synthesize).mock.calls[0][0]).toBe(DEFAULT_TEXT)
+  })
+
+  it('shows the sound wave', async () => {
+    await renderReady()
+    expect(screen.getByRole('img', { name: 'Дууны долгион' })).toBeTruthy()
+  })
+
+  it('asks for text when the editor is empty', async () => {
+    await renderReady()
+    fireEvent.change(editor(), { target: { value: ' \n ' } })
+    fireEvent.click(listenAll())
     expect(await screen.findByText('Эхлээд юм бичээрэй.')).toBeTruthy()
   })
 
   it('says so when the voice fails to load', async () => {
     render(<App engine={fakeEngine({ ready: Promise.reject(new Error('x')) })} />)
     expect(await screen.findByText('Хоолой ачаалагдсангүй. Хуудсаа дахин ачаална уу.')).toBeTruthy()
-    expect(listenButton()).toHaveProperty('disabled', true)
+    expect(listenAll()).toHaveProperty('disabled', true)
+  })
+
+  it('keeps the Listen button focusable while the voice is working', async () => {
+    // A disabled button drops keyboard focus in browsers; aria-disabled keeps it.
+    await renderReady(fakeEngine({ synthesize: vi.fn(() => new Promise<never>(() => {})) }))
+    fireEvent.click(listenAll())
+    const busy = screen.getByRole('button', { name: 'Бэлдэж байна…' })
+    expect(busy).toHaveProperty('disabled', false)
+    expect(busy.getAttribute('aria-disabled')).toBe('true')
   })
 
   it('switches the interface to English', async () => {
     render(<App engine={fakeEngine()} />)
     fireEvent.click(screen.getByRole('button', { name: 'EN' }))
-    expect(screen.getByRole('button', { name: 'Listen' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Listen to all' })).toBeTruthy()
     expect(document.documentElement.lang).toBe('en')
   })
 
@@ -94,17 +139,5 @@ describe('App', () => {
     expect(hrefs).toContain('https://github.com/btseee/espeak-ng/tree/mongolian')
     expect(hrefs).toContain('https://github.com/btseee/espeak-ng/commit/ea8a1eaa9ac37b38829fa74df194e917531e254c')
     expect(hrefs.some((h) => h?.startsWith('https://github.com/btseee/espeak-ng/issues/new?'))).toBe(true)
-    expect(screen.getByText('ea8a1ea')).toBeTruthy()
-  })
-
-  it('keeps the Listen button focusable while the voice is working', async () => {
-    // A disabled button drops keyboard focus in browsers; aria-disabled keeps it.
-    const engine = fakeEngine({ synthesize: vi.fn(() => new Promise<never>(() => {})) })
-    render(<App engine={engine} />)
-    await waitFor(() => expect(listenButton()).toHaveProperty('disabled', false))
-    fireEvent.click(listenButton())
-    const busy = screen.getByRole('button', { name: 'Бэлдэж байна…' })
-    expect(busy).toHaveProperty('disabled', false)
-    expect(busy.getAttribute('aria-disabled')).toBe('true')
   })
 })

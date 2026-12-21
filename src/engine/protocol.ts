@@ -11,5 +11,5 @@ export interface SynthesizeRequest {
 export type WorkerResponse =
   | { type: 'ready' }
   | { type: 'init-error'; message: string }
-  | { type: 'speech'; id: number; wav: Blob; words: SpokenWord[]; durationMs: number }
+  | { type: 'speech'; id: number; wav: Blob; words: SpokenWord[]; durationMs: number; peaks: number[] }
   | { type: 'synth-error'; id: number; message: string }

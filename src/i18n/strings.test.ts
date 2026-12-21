@@ -10,8 +10,8 @@ describe('STRINGS', () => {
   })
 
   it('uses the agreed button words', () => {
-    expect(STRINGS.mn.listen).toBe('Сонсох')
-    expect(STRINGS.en.listen).toBe('Listen')
-    expect(STRINGS.mn.download).toBe('Татаж авах')
+    expect(STRINGS.mn.listenAll).toBe('Бүгдийг сонсох')
+    expect(STRINGS.en.listenAll).toBe('Listen to all')
+    expect(STRINGS.mn.downloadAll).toBe('Бүгдийг татах')
   })
 })

@@ -8,14 +8,14 @@ describe('useLang', () => {
   it('starts in Mongolian', () => {
     const { result } = renderHook(() => useLang())
     expect(result.current.lang).toBe('mn')
-    expect(result.current.t('listen')).toBe('Сонсох')
+    expect(result.current.t('listenAll')).toBe('Бүгдийг сонсох')
     expect(document.documentElement.lang).toBe('mn')
   })
 
   it('switches to English and remembers it', () => {
     const { result, unmount } = renderHook(() => useLang())
     act(() => result.current.setLang('en'))
-    expect(result.current.t('listen')).toBe('Listen')
+    expect(result.current.t('listenAll')).toBe('Listen to all')
     expect(document.documentElement.lang).toBe('en')
     expect(localStorage.getItem('choinom.lang')).toBe('en')
     unmount()

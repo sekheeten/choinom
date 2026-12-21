@@ -6,9 +6,9 @@ const LINK = 'underline underline-offset-4 hover:text-foreground'
 
 export function SiteFooter({ t }: { t(key: StringKey): string }) {
   return (
-    <footer className="mt-16 border-t pt-6 text-sm text-muted-foreground">
+    <footer className="border-t bg-white px-4 py-3 text-xs text-muted-foreground sm:px-6">
       <p>{t('privacy')}</p>
-      <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+      <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
         <span>
           {t('voiceRepo')}:{' '}
           <a className={LINK} href={VOICE_REPO}>

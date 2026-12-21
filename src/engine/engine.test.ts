@@ -47,9 +47,9 @@ describe('createEngine', () => {
     expect(b.id).not.toBe(a.id)
 
     const wav = new Blob(['x'])
-    worker.reply({ type: 'speech', id: b.id, wav, words: [], durationMs: 2 })
-    worker.reply({ type: 'speech', id: a.id, wav, words: [], durationMs: 1 })
-    await expect(first).resolves.toMatchObject({ durationMs: 1 })
+    worker.reply({ type: 'speech', id: b.id, wav, words: [], durationMs: 2, peaks: [0.5] })
+    worker.reply({ type: 'speech', id: a.id, wav, words: [], durationMs: 1, peaks: [0.1] })
+    await expect(first).resolves.toMatchObject({ durationMs: 1, peaks: [0.1] })
     await expect(second).resolves.toMatchObject({ durationMs: 2 })
   })
 

@@ -1,6 +1,6 @@
 # Чойном
 
-Type Mongolian, hear it read aloud, download the audio. The voice is the Khalkha Mongolian
+Type Mongolian (English words inside work too), hear it read aloud line by line, download any line or all of it. The voice is the Khalkha Mongolian
 (`mn`) voice of [eSpeak NG](https://github.com/btseee/espeak-ng/tree/mongolian), compiled to
 WebAssembly and run in your browser. No server: your text stays on your device.
 

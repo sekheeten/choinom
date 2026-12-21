@@ -6,6 +6,8 @@ export interface Speech {
   wav: Blob
   words: SpokenWord[]
   durationMs: number
+  /** Loudness per slice of the audio, 0..1, for the sound wave. */
+  peaks: number[]
 }
 
 export interface Engine {
@@ -49,7 +51,12 @@ export function createEngine(makeWorker: () => WorkerLike = startWorker): Engine
       case 'init-error':
         return settleReady.reject(new Error(data.message))
       case 'speech':
-        pending.get(data.id)?.resolve({ wav: data.wav, words: data.words, durationMs: data.durationMs })
+        pending.get(data.id)?.resolve({
+          wav: data.wav,
+          words: data.words,
+          durationMs: data.durationMs,
+          peaks: data.peaks,
+        })
         return pending.delete(data.id)
       case 'synth-error':
         pending.get(data.id)?.reject(new Error(data.message))
