@@ -17,6 +17,7 @@ export interface Engine {
 export interface WorkerLike {
   postMessage(request: SynthesizeRequest): void
   onmessage: ((event: MessageEvent<WorkerResponse>) => void) | null
+  onerror: ((event: ErrorEvent) => void) | null
   terminate(): void
 }
 
@@ -32,6 +33,14 @@ export function createEngine(makeWorker: () => WorkerLike = startWorker): Engine
   const ready = new Promise<void>((resolve, reject) => {
     settleReady = { resolve, reject }
   })
+
+  // The worker script itself failed (e.g. a stale page after a redeploy asks for a deleted chunk).
+  worker.onerror = () => {
+    const error = new Error('The voice could not be loaded')
+    settleReady.reject(error)
+    pending.forEach(({ reject }) => reject(error))
+    pending.clear()
+  }
 
   worker.onmessage = ({ data }) => {
     switch (data.type) {

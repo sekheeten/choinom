@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Engine } from '../engine/engine'
 import type { SpokenWord } from '../engine/words'
 import { activeWordIndex } from './highlight'
 import type { SpeechSettings } from './settings'
 
 export type SpeechStatus = 'loading' | 'ready' | 'generating' | 'playing' | 'error'
-export type SpeechError = 'emptyText' | 'engineFailed' | 'synthFailed'
+export type SpeechError = 'emptyText' | 'engineFailed' | 'synthFailed' | 'playFailed'
 
 /** Audio made for one exact text + settings. */
 interface Rendered {
@@ -13,6 +13,11 @@ interface Rendered {
   url: string
   words: SpokenWord[]
 }
+
+// A silent 1-sample WAV. Playing it inside the tap lets iOS Safari play the real audio later,
+// after the voice has answered.
+const SILENT_WAV =
+  'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQIAAAAAAA=='
 
 const keyOf = (text: string, s: SpeechSettings) => JSON.stringify([text, s.voice, s.rate, s.pitch])
 
@@ -27,6 +32,7 @@ export function useSpeech(engine: Engine, text: string, settings: SpeechSettings
   const [activeWord, setActiveWord] = useState(-1)
   const [audio] = useState(() => new Audio())
   const frame = useRef(0)
+  const unlocked = useRef(false)
 
   useEffect(() => {
     let live = true
@@ -55,9 +61,12 @@ export function useSpeech(engine: Engine, text: string, settings: SpeechSettings
   }, [])
 
   useEffect(() => {
-    audio.addEventListener('ended', finish)
+    const onEnded = () => {
+      if (audio.src !== SILENT_WAV) finish() // the unlock clip ending means nothing
+    }
+    audio.addEventListener('ended', onEnded)
     return () => {
-      audio.removeEventListener('ended', finish)
+      audio.removeEventListener('ended', onEnded)
       audio.pause()
       cancelAnimationFrame(frame.current)
     }
@@ -70,7 +79,8 @@ export function useSpeech(engine: Engine, text: string, settings: SpeechSettings
       try {
         await audio.play()
       } catch {
-        setStatus('ready') // e.g. the browser blocked playback; pressing Listen again retries
+        setError('playFailed') // e.g. the browser blocked playback; pressing Listen again retries
+        setStatus('ready')
         return
       }
       setStatus('playing')
@@ -85,6 +95,17 @@ export function useSpeech(engine: Engine, text: string, settings: SpeechSettings
 
   const key = keyOf(text, settings)
   const current = rendered?.key === key ? rendered : null
+  const latestKey = useRef(key)
+  useLayoutEffect(() => {
+    latestKey.current = key
+  })
+
+  const unlockAudio = useCallback(() => {
+    if (unlocked.current) return
+    unlocked.current = true
+    audio.src = SILENT_WAV
+    audio.play().catch(() => {}) // only unlocks; the real play reports its own failure
+  }, [audio])
 
   const listen = useCallback(() => {
     if (status !== 'ready') return
@@ -93,6 +114,7 @@ export function useSpeech(engine: Engine, text: string, settings: SpeechSettings
       return
     }
     setError(null)
+    unlockAudio()
     if (current) {
       void play(current)
       return
@@ -102,6 +124,10 @@ export function useSpeech(engine: Engine, text: string, settings: SpeechSettings
       (speech) => {
         const next = { key, url: URL.createObjectURL(speech.wav), words: speech.words }
         setRendered(next)
+        if (next.key !== latestKey.current) {
+          setStatus('ready') // the text or settings changed meanwhile; don't play stale audio
+          return
+        }
         return play(next)
       },
       () => {
@@ -109,7 +135,7 @@ export function useSpeech(engine: Engine, text: string, settings: SpeechSettings
         setStatus('ready')
       },
     )
-  }, [status, text, settings, key, current, engine, play])
+  }, [status, text, settings, key, current, engine, play, unlockAudio])
 
   const stop = useCallback(() => {
     audio.pause()
@@ -120,7 +146,7 @@ export function useSpeech(engine: Engine, text: string, settings: SpeechSettings
     status,
     error,
     activeWord,
-    words: rendered?.words ?? [],
+    words: current?.words ?? [],
     downloadUrl: current?.url ?? null,
     listen,
     stop,

@@ -105,7 +105,8 @@ function ListenButton({ t, status, onListen, onStop }: Props) {
   }
   if (status === 'generating') {
     return (
-      <Button className={BIG} disabled>
+      // aria-disabled, not disabled: a disabled button drops keyboard focus
+      <Button className={`${BIG} cursor-default opacity-50`} aria-disabled="true">
         <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
         {t('generating')}
       </Button>

@@ -96,4 +96,15 @@ describe('App', () => {
     expect(hrefs.some((h) => h?.startsWith('https://github.com/btseee/espeak-ng/issues/new?'))).toBe(true)
     expect(screen.getByText('ea8a1ea')).toBeTruthy()
   })
+
+  it('keeps the Listen button focusable while the voice is working', async () => {
+    // A disabled button drops keyboard focus in browsers; aria-disabled keeps it.
+    const engine = fakeEngine({ synthesize: vi.fn(() => new Promise<never>(() => {})) })
+    render(<App engine={engine} />)
+    await waitFor(() => expect(listenButton()).toHaveProperty('disabled', false))
+    fireEvent.click(listenButton())
+    const busy = screen.getByRole('button', { name: 'Бэлдэж байна…' })
+    expect(busy).toHaveProperty('disabled', false)
+    expect(busy.getAttribute('aria-disabled')).toBe('true')
+  })
 })

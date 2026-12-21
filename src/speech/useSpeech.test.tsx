@@ -119,4 +119,54 @@ describe('useSpeech', () => {
     await waitFor(() => expect(result.current.error).toBe('synthFailed'))
     expect(result.current.status).toBe('ready')
   })
+
+  it('does not play audio made for text that has since changed', async () => {
+    let finish!: (s: Speech) => void
+    const engine = fakeEngine({ synthesize: vi.fn(() => new Promise<Speech>((r) => (finish = r))) })
+    const { result, rerender } = render(engine)
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    act(() => result.current.listen())
+    rerender({ text: 'Өөр бичвэр', settings: DEFAULT_SETTINGS })
+    await act(async () => finish(speech))
+
+    expect(result.current.status).toBe('ready')
+    expect(result.current.downloadUrl).toBeNull()
+    expect(result.current.words).toEqual([])
+  })
+
+  it('unlocks audio inside the tap, before the voice answers', async () => {
+    const engine = fakeEngine({ synthesize: vi.fn(() => new Promise<Speech>(() => {})) })
+    const { result } = render(engine)
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    const play = vi.mocked(HTMLMediaElement.prototype.play)
+    play.mockClear()
+    act(() => result.current.listen())
+    expect(play).toHaveBeenCalledTimes(1)
+  })
+
+  it('says so when the browser refuses to play', async () => {
+    const { result } = render(fakeEngine())
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    vi.mocked(HTMLMediaElement.prototype.play).mockRejectedValue(new Error('NotAllowedError'))
+    act(() => result.current.listen())
+    await waitFor(() => expect(result.current.error).toBe('playFailed'))
+    expect(result.current.status).toBe('ready')
+  })
+
+  it('ignores the silent unlock clip ending while the voice is working', async () => {
+    let element: HTMLMediaElement | undefined
+    vi.mocked(HTMLMediaElement.prototype.play).mockImplementation(function (this: HTMLMediaElement) {
+      element = this
+      return Promise.resolve()
+    })
+    const engine = fakeEngine({ synthesize: vi.fn(() => new Promise<Speech>(() => {})) })
+    const { result } = render(engine)
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    act(() => result.current.listen())
+    act(() => {
+      element!.dispatchEvent(new Event('ended'))
+    })
+    expect(result.current.status).toBe('generating')
+  })
 })
+

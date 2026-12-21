@@ -7,6 +7,7 @@ class FakeWorker implements WorkerLike {
   sent: SynthesizeRequest[] = []
   terminated = false
   onmessage: ((event: MessageEvent<WorkerResponse>) => void) | null = null
+  onerror: ((event: ErrorEvent) => void) | null = null
   postMessage(request: SynthesizeRequest) {
     this.sent.push(request)
   }
@@ -64,4 +65,13 @@ describe('createEngine', () => {
     engine.dispose()
     expect(worker.terminated).toBe(true)
   })
+
+  it('fails ready and pending requests when the worker script cannot load', async () => {
+    const { worker, engine } = setup()
+    const speech = engine.synthesize('нэг', DEFAULT_SETTINGS)
+    worker.onerror?.(new ErrorEvent('error'))
+    await expect(engine.ready).rejects.toThrow()
+    await expect(speech).rejects.toThrow()
+  })
 })
+
