@@ -1,13 +1,16 @@
 name: Deploy
 
-# Runs only by hand: Actions → Deploy → Run workflow.
+# Runs by hand (Actions → Deploy → Run workflow), and by itself when btseee/espeak-ng's
+# mongolian branch gets a push: that repository's choinom.yml sends the voice-updated event.
+# Either way it builds the newest voice, tests it, records its commit in voice/ESPEAK_COMMIT
+# and deploys.
 on:
   workflow_dispatch:
+  repository_dispatch:
+    types: [voice-updated]
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -16,8 +19,18 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # to record the new voice commit
     steps:
       - uses: actions/checkout@v7
+
+      # The branch head, not the event's commit: if pushes come close together, the newest wins.
+      - name: Use the newest voice commit
+        run: |
+          VOICE_COMMIT="$(git ls-remote https://github.com/btseee/espeak-ng refs/heads/mongolian | cut -f1)"
+          test -n "$VOICE_COMMIT"
+          echo "$VOICE_COMMIT" > voice/ESPEAK_COMMIT
+          echo "VOICE_COMMIT=$VOICE_COMMIT" >> "$GITHUB_ENV"
 
       - name: Restore the compiled voice
         id: voice-cache
@@ -44,6 +57,15 @@ jobs:
       - run: npm run test:voice
       - run: npm run build
 
+      # Only after the tests passed, so main never points at a voice that failed them.
+      - name: Record the voice commit
+        run: |
+          git diff --quiet -- voice/ESPEAK_COMMIT && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: update the voice to btseee/espeak-ng@${VOICE_COMMIT::7}" -- voice/ESPEAK_COMMIT
+          git push
+
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
@@ -51,6 +73,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
