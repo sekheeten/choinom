@@ -38,4 +38,11 @@ describe('mn voice', () => {
     const same = male.length === female.length && male.every((s, i) => s === female[i])
     expect(same).toBe(false)
   })
+
+  it('reads English words in the middle of a Mongolian sentence', () => {
+    const withEnglish = synthesizeWith(espeak, 'Би hello хэлээр', DEFAULT_SETTINGS).samples.length
+    const without = synthesizeWith(espeak, 'Би хэлээр', DEFAULT_SETTINGS).samples.length
+    expect(withEnglish - without).toBeGreaterThan(22050 * 0.2) // "hello" adds real audio
+  })
 })
+

@@ -23,13 +23,14 @@ echo "== native build (compiles the voice data)"
 cmake -S "$src" -B "$work/native" -DENABLE_TESTS=OFF -DUSE_MBROLA=OFF -DUSE_LIBPCAUDIO=OFF -DUSE_LIBSONIC=OFF > /dev/null
 cmake --build "$work/native" -j "$jobs" > "$work/native.log"
 
-echo "== pick the data the mn voice needs"
+echo "== pick the data the mn voice needs (+ English, which mn uses for Latin words)"
 built="$work/native/espeak-ng-data"
 data="$work/data/espeak-ng-data"
 rm -rf "$work/data"
-mkdir -p "$data/lang/xgn" "$data/voices/!v"
-cp "$built"/{phontab,phonindex,phondata,intonations,mn_dict} "$data/"
+mkdir -p "$data/lang/xgn" "$data/lang/gmw" "$data/voices/!v"
+cp "$built"/{phontab,phonindex,phondata,intonations,mn_dict,en_dict} "$data/"
 cp "$built/lang/xgn/mn" "$data/lang/xgn/"
+cp "$built/lang/gmw/en" "$data/lang/gmw/"
 cp "$built/voices/!v/f3" "$data/voices/!v/"
 
 echo "== emscripten build of libespeak-ng"
