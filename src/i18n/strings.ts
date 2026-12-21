@@ -2,14 +2,13 @@
 // Proofreaders: edit the text between the quotes only.
 
 const mn = {
-  subtitle: 'Монгол бичвэрийг чангаар уншина.',
+  subtitle: 'Бичвэрийг яриа болгон хөрвүүлэгч',
   textLabel: 'Бичвэр',
   placeholder: 'Энд бичнэ үү. Мөр бүрийг тусад нь сонсож, татаж болно.',
   listenAll: 'Бүгдийг сонсох',
   generating: 'Бэлдэж байна…',
   stop: 'Зогсоох',
   downloadAll: 'Бүгдийг татах',
-  lines: 'Мөрүүд',
   playLine: '{n}-р мөрийг сонсох',
   downloadLine: '{n}-р мөрийг татах',
   waveform: 'Дууны долгион',
@@ -40,14 +39,13 @@ export type StringKey = keyof typeof mn
 export type Lang = 'mn' | 'en'
 
 const en: Record<StringKey, string> = {
-  subtitle: 'Reads Mongolian text out loud.',
+  subtitle: 'Turns text into speech',
   textLabel: 'Text',
   placeholder: 'Type here. Each line can be heard and downloaded on its own.',
   listenAll: 'Listen to all',
   generating: 'Getting ready…',
   stop: 'Stop',
   downloadAll: 'Download all',
-  lines: 'Lines',
   playLine: 'Listen to line {n}',
   downloadLine: 'Download line {n}',
   waveform: 'Sound wave',

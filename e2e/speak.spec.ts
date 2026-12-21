@@ -4,7 +4,7 @@ test('reads all lines, marking the spoken word', async ({ page }) => {
   await page.goto('./')
   await page.getByRole('button', { name: 'Бүгдийг сонсох' }).click()
 
-  await expect(page.locator('li [aria-current="true"]')).toBeVisible()
+  await expect(page.locator('[data-current] [aria-current="true"]')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Зогсоох' })).toBeVisible()
 })
 

@@ -2,7 +2,6 @@ import { ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import { ActionBar } from '@/components/ActionBar'
 import { Editor } from '@/components/Editor'
-import { LineList } from '@/components/LineList'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
 import { VoiceSettings } from '@/components/VoiceSettings'
@@ -46,9 +45,15 @@ export default function App({ engine }: { engine?: Engine }) {
           <Editor
             label={t('textLabel')}
             placeholder={t('placeholder')}
+            playLabel={numbered('playLine')}
+            downloadLabel={numbered('downloadLine')}
             text={text}
             onChange={setText}
             readOnly={player.status === 'playing' || player.status === 'generating'}
+            current={player.now}
+            busy={busy}
+            onPlay={(line) => void player.playLines([line])}
+            onDownload={(line) => void player.download(line.text, wavFileName(line.text))}
           />
           <Waveform label={t('waveform')} peaks={player.now?.peaks ?? null} progress={player.now?.progress ?? 0} />
           <p role="status" aria-live="polite" className="min-h-5 text-sm text-spoken">
@@ -63,18 +68,8 @@ export default function App({ engine }: { engine?: Engine }) {
           />
         </section>
 
-        <aside className="flex flex-col gap-5 lg:min-h-0 lg:w-[26rem]">
+        <aside className="flex flex-col gap-4 lg:w-[24rem]">
           <VoiceSettings t={t} settings={settings} onChange={setSettings} />
-          <LineList
-            label={t('lines')}
-            playLabel={numbered('playLine')}
-            downloadLabel={numbered('downloadLine')}
-            lines={lines}
-            current={player.now}
-            busy={busy}
-            onPlay={(line) => void player.playLines([line])}
-            onDownload={(line) => void player.download(line.text, wavFileName(line.text))}
-          />
           <a
             href={buildIssueUrl(text, settings, ESPEAK_COMMIT)}
             target="_blank"

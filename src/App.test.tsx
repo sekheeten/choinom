@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import type { Engine, Speech } from './engine/engine'
@@ -59,12 +59,18 @@ describe('App', () => {
     expect(editor()).toHaveProperty('value', DEFAULT_TEXT)
   })
 
-  it('lists every line with its own listen and download buttons', async () => {
+  it('numbers every line of the editor and gives each its own listen and download buttons', async () => {
     await renderReady()
-    const lines = screen.getByRole('list', { name: 'Мөрүүд' })
-    expect(within(lines).getAllByRole('listitem')).toHaveLength(2)
-    expect(within(lines).getByRole('button', { name: '1-р мөрийг сонсох' })).toBeTruthy()
-    expect(within(lines).getByRole('button', { name: '2-р мөрийг татах' })).toBeTruthy()
+    fireEvent.change(editor(), { target: { value: 'нэг\n\nгурав' } })
+    expect([...document.querySelectorAll('[data-line-number]')].map((n) => n.textContent)).toEqual(['1', '2', '3'])
+    expect(screen.getByRole('button', { name: '1-р мөрийг сонсох' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '3-р мөрийг татах' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '2-р мөрийг сонсох' })).toBeNull() // blank line
+  })
+
+  it('shows the description', async () => {
+    await renderReady()
+    expect(screen.getByText('Бичвэрийг яриа болгон хөрвүүлэгч')).toBeTruthy()
   })
 
   it('reads one line on its own', async () => {
@@ -74,13 +80,21 @@ describe('App', () => {
     expect(vi.mocked(engine.synthesize).mock.calls[0][0]).toBe('Би монгол хэлээр ярьж байна. Hello!')
   })
 
-  it('reads all lines, marking the current line and word', async () => {
+  it('reads all lines, marking the current line and word in the editor', async () => {
     await renderReady()
     fireEvent.click(listenAll())
-    const current = await screen.findByRole('listitem', { current: true })
+    await screen.findByRole('button', { name: 'Зогсоох' })
+    const current = document.querySelector('[data-current]')!
     expect(current.textContent).toContain('Сайн байна уу?')
-    expect(within(current).getByText('Сайн', { selector: '[aria-current="true"]' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Зогсоох' })).toBeTruthy()
+    expect(current.querySelector('[aria-current="true"]')?.textContent).toBe('Сайн')
+  })
+
+  it('marks the right word on a line that starts with spaces', async () => {
+    await renderReady()
+    fireEvent.change(editor(), { target: { value: '   Сайн байна' } })
+    fireEvent.click(screen.getByRole('button', { name: '1-р мөрийг сонсох' }))
+    await screen.findByRole('button', { name: 'Зогсоох' })
+    expect(document.querySelector('[data-current] [aria-current="true"]')?.textContent).toBe('Сайн')
   })
 
   it('downloads one line', async () => {

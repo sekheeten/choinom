@@ -16,9 +16,12 @@ const LANGS: { lang: Lang; label: string }[] = [
 export function SiteHeader({ lang, setLang, t }: Props) {
   return (
     <header className="flex items-center justify-between gap-4">
-      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
-        <h1 className="font-stage text-2xl tracking-tight sm:text-3xl">Чойном</h1>
-        <p className="text-sm text-muted-foreground">{t('subtitle')}</p>
+      <div className="flex min-w-0 items-center gap-3">
+        <img src={`${import.meta.env.BASE_URL}logo.png`} alt="" width={48} height={48} className="size-11 shrink-0 sm:size-12" />
+        <div className="min-w-0">
+          <h1 className="font-stage text-2xl leading-tight tracking-tight sm:text-3xl">Чойном</h1>
+          <p className="text-sm text-muted-foreground">{t('subtitle')}</p>
+        </div>
       </div>
       <div className="flex items-center gap-1">
         <a

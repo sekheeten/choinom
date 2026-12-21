@@ -1,39 +1,125 @@
-# Чойном
+<a id="readme-top"></a>
 
-Type Mongolian (English words inside work too), hear it read aloud line by line, download any line or all of it. The voice is the Khalkha Mongolian
-(`mn`) voice of [eSpeak NG](https://github.com/btseee/espeak-ng/tree/mongolian), compiled to
-WebAssembly and run in your browser. No server: your text stays on your device.
+<div align="center">
+  <a href="https://sekheeten.github.io/choinom/">
+    <img src="./public/logo.png" alt="Choinom logo" width="120" height="120">
+  </a>
 
-Live: https://sekheeten.github.io/choinom/
+  <h3 align="center">Чойном</h3>
 
-## Run locally
+  <p align="center">
+    Бичвэрийг яриа болгон хөрвүүлэгч: Mongolian text to speech in the browser.
+    <br />
+    Type, listen line by line, download WAV. No server, no sign-up.
+    <br />
+    <br />
+    <a href="https://sekheeten.github.io/choinom/"><strong>Open Choinom »</strong></a>
+    <br />
+    <br />
+    <a href="https://github.com/btseee/espeak-ng/tree/mongolian">Voice</a>
+    &middot;
+    <a href="https://github.com/btseee/espeak-ng/issues/new">Report a word said wrong</a>
+    &middot;
+    <a href="https://github.com/sekheeten/choinom/issues">Report a site problem</a>
+  </p>
+</div>
 
-You need Node 26, CMake, a C compiler and either [emsdk](https://emscripten.org) 7.0.5 or Docker.
+<details>
+  <summary>Table of Contents</summary>
+  <ol>
+    <li><a href="#about">About</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#getting-started">Getting started</a></li>
+    <li><a href="#project-layout">Project layout</a></li>
+    <li><a href="#development">Development</a></li>
+    <li><a href="#deploy">Deploy</a></li>
+    <li><a href="#license">License</a></li>
+  </ol>
+</details>
+
+## About
+
+Choinom reads Mongolian (Khalkha, Cyrillic script) text aloud. The voice is the `mn` voice of [eSpeak NG](https://github.com/btseee/espeak-ng/tree/mongolian), compiled to WebAssembly. It runs in a Web Worker in the visitor's browser, so the text never leaves their device and the site needs no server: it is a static page on GitHub Pages.
+
+The site is made for people who are not developers. It shows no phonetic symbols and no settings beyond voice, speed and pitch.
+
+The project is named after Renchinii Choinom, a Mongolian poet ([Ryenchinii Choinom on Wikipedia](https://en.wikipedia.org/wiki/Ryenchinii_Choinom)).
+
+## Features
+
+- A text editor with line numbers. Each line has its own listen and download buttons.
+- **Бүгдийг сонсох** (Listen to all) reads the lines in order and highlights the word being read.
+- **Бүгдийг татах** (Download all) saves the whole text as one WAV file.
+- A sound wave of the line being heard.
+- Male or female voice, speed and pitch.
+- English words inside Mongolian text are read in English, for example "Hello" or "COVID".
+- A link that opens a prefilled GitHub issue on the voice repository when a word sounds wrong.
+- Mongolian interface, with English one tap away.
+
+## Getting started
+
+### Requirements
+
+- Node 26
+- Docker, or [emsdk](https://emscripten.org) 7.0.5 with CMake and a C compiler
+
+### Install
 
 ```bash
-npm install
-npm run voice          # builds the voice into src/engine/wasm/
-# or, with Docker instead of emsdk:
-# docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e EM_CACHE=/src/.voice-build/emcache \
-#   -v "$PWD":/src -w /src emscripten/emsdk:7.0.5 bash voice/build.sh
+git clone https://github.com/sekheeten/choinom.git
+cd choinom
+npm ci
+```
+
+### Build the voice
+
+The voice is built from the `btseee/espeak-ng` commit in `voice/ESPEAK_COMMIT` into `src/engine/wasm/` (git-ignored).
+
+With Docker, the same image CI uses:
+
+```bash
+docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e EM_CACHE=/src/.voice-build/emcache \
+  -v "$PWD":/src -w /src emscripten/emsdk:7.0.5 bash voice/build.sh
+```
+
+With emsdk installed and activated: `npm run voice`.
+
+### Run
+
+```bash
 npm run dev
 ```
 
-Tests: `npm test` (unit), `npm run test:voice` (real voice, needs `npm run voice`),
-`npm run e2e` (browser; first run `npx playwright install chromium`).
+## Project layout
 
-## Update the voice
+```
+voice/            builds eSpeak NG to WebAssembly (build.sh, glue.c, ESPEAK_COMMIT)
+src/engine/       the Web Worker, WAV encoding, word timings, sound wave peaks
+src/speech/       playback (usePlayer), lines, highlighting, settings, file names
+src/components/   the editor, sound wave, buttons, voice settings, header, footer
+src/i18n/         all Mongolian and English interface text (strings.ts)
+src/report/       the prefilled GitHub issue link
+e2e/              browser tests (Playwright)
+public/logo.png   the logo, also the favicon
+```
 
-Put the new `btseee/espeak-ng` commit in `voice/ESPEAK_COMMIT`.
+## Development
+
+```bash
+npm test             # unit tests
+npm run test:voice   # tests against the real voice (build the voice first)
+npm run e2e          # browser tests; first run: npx playwright install chromium
+npm run build        # production build into dist/
+```
+
+To update the voice, put the new `btseee/espeak-ng` commit in `voice/ESPEAK_COMMIT` and rebuild it.
 
 ## Deploy
 
-GitHub → Actions → **Deploy** → **Run workflow**. Deploys only run by hand.
-
-## Interface text
-
-All Mongolian and English text is in `src/i18n/strings.ts`.
+GitHub → Actions → **Deploy** → **Run workflow**. Deploys run only by hand. The workflow builds the voice (cached until `voice/` changes), runs the tests and publishes to GitHub Pages.
 
 ## License
 
-GPL-3.0-or-later, the same as eSpeak NG.
+GPL-3.0-or-later, the same as eSpeak NG. See [LICENSE](LICENSE).
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
