@@ -112,13 +112,11 @@ npm run e2e          # browser tests; first run: npx playwright install chromium
 npm run build        # production build into dist/
 ```
 
-`voice/ESPEAK_COMMIT` holds the voice commit the site was last built with; the Deploy workflow updates it. To build another commit locally, put it there and rebuild the voice.
+`voice/ESPEAK_COMMIT` is the voice commit for local builds. To build another one, put it there and rebuild the voice. The Deploy workflow ignores it and takes the newest commit.
 
 ## Deploy
 
-The site deploys by itself when the voice changes. A push to the `mongolian` branch of `btseee/espeak-ng` runs that repository's `choinom.yml` workflow, which sends a `voice-updated` event here (it needs the `CHOINOM_TOKEN` secret: a fine-grained token for `sekheeten/choinom` with Contents read and write). The **Deploy** workflow then builds the newest voice, runs the tests, publishes to GitHub Pages and records the commit in `voice/ESPEAK_COMMIT`. If the tests fail, nothing is published.
-
-To deploy a change to this site, run it by hand: GitHub → Actions → **Deploy** → **Run workflow**. A manual run also picks up the newest voice.
+GitHub → Actions → **Deploy** → **Run workflow**. Deploys run only by hand. Each run builds the newest commit of the `mongolian` branch of `btseee/espeak-ng` (cached until that commit changes), runs the tests and publishes to GitHub Pages. If the tests fail, nothing is published.
 
 ## License
 
