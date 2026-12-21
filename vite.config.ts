@@ -12,8 +12,22 @@ export default defineConfig({
   },
   worker: { format: 'es' },
   test: {
-    environment: 'jsdom',
-    globals: true,
-    exclude: ['e2e/**', '**/*.voice.test.ts', 'node_modules/**'],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          environment: 'jsdom',
+          globals: true,
+          include: ['src/**/*.test.{ts,tsx}'],
+          exclude: ['src/**/*.voice.test.ts'],
+        },
+      },
+      {
+        // Runs the real compiled voice; needs `npm run voice` first.
+        extends: true,
+        test: { name: 'voice', environment: 'node', include: ['src/**/*.voice.test.ts'] },
+      },
+    ],
   },
 })

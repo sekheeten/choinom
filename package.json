@@ -8,8 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run",
-    "test:voice": "vitest run --environment node src/engine/engine.voice.test.ts",
+    "test": "vitest run --project unit",
+    "test:voice": "vitest run --project voice",
     "voice": "bash voice/build.sh"
   },
   "dependencies": {

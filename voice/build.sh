@@ -48,6 +48,7 @@ em++ -O3 "$work/glue.o" \
 	-sMODULARIZE -sEXPORT_ES6 -sEXPORT_NAME=createEspeak \
 	-sENVIRONMENT=web,worker,node -sALLOW_MEMORY_GROWTH \
 	-sEXPORTED_RUNTIME_METHODS=cwrap,HEAP16,HEAP32 \
+	--emit-tsd espeak.d.mts \
 	-o "$out/espeak.mjs"
 
 ls -l "$out"
